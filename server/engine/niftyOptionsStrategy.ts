@@ -21,7 +21,8 @@ export interface NiftyPlan {
   reason: string;
   confirmations: string[];
   warnings: string[];
-  underlying: { entry: number | null; stopLoss: number | null; targets: [number, number, number] | null };
+    underlying: { entry: number | null; stopLoss: number | null; targets: [number, number, number] | null };
+  levelReasons?: LevelReason[];
   metrics: { ema20_15m: number | null; ema50_15m: number | null; rsi5m: number | null; atr5m: number | null; vwap5m: number | null; volumeRatio: number | null; openingRangeHigh: number | null; openingRangeLow: number | null };
 }
 
