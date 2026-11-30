@@ -8,6 +8,12 @@ import type { Candle } from "../../shared/market.js";
  * using live NFO bid/ask, LTP, volume, OI and Greeks.
  */
 export type NiftySide = "CE" | "PE" | "NO_TRADE";
+export interface LevelReason {
+  label: "ENTRY" | "ENTRY_ZONE" | "STOP" | "TP1" | "TP2" | "TP3";
+  price: number;
+  reason: string;
+  data: Record<string, number | string | null>;
+}
 export interface NiftyPlan {
   symbol: "NIFTY";
   side: NiftySide;
