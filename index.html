@@ -393,8 +393,10 @@ var LIST = ["NIFTY","BANKNIFTY","FINNIFTY","MIDCPNIFTY","SENSEX","CRUDEOIL","NAT
   }
 
   /* candles: one fetch per symbol+timeframe (300 bars), sliced for smaller requests */
+    var CRYPTO_BLOCK = /^(BTC|ETH|SOL|BNB|XRP|DOGE|ADA|TRX|AVAX|DOT|MATIC|LINK|LTC|SHIB|PEPE)$/;
   function candles(sym, tf, limit) {
     var n = dec(sym), t = TFMAP[String(tf)] || TFMAP[String(tf).toLowerCase()] || "15m";
+    if (CRYPTO_BLOCK.test(n)) return Promise.reject(new Error("Not an NSE symbol: " + n));
     var want = Math.max(10, Math.min(+limit || 100, 1000)), fetchN = want > 300 ? 1000 : 300;
     return cached("c|" + n + "|" + t + "|" + fetchN, 15000, function () {
       return api("/candles?symbol=" + encodeURIComponent(n) + "&timeframe=" + t + "&limit=" + fetchN).then(function (b) { return b.data || []; });
