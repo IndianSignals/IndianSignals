@@ -17,6 +17,9 @@ await initPush(db).catch((e: unknown) => console.warn(`[push] disabled: ${e inst
 
 const store = new MongoSignalStore(db);
 await store.ensureIndexes();
+await backfillLevelReasons(db)
+  .then((n) => console.log(`[levels] backfilled reasons on ${n} older signals`))
+  .catch((e: unknown) => console.warn(`[levels] backfill skipped: ${e instanceof Error ? e.message : String(e)}`));
 
 const settingsRepo = new MongoSettingsRepo(db);
 await settingsRepo.ensureIndexes();
