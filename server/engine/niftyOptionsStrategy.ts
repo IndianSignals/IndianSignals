@@ -186,6 +186,22 @@ export function buildNiftyOptionsSignal(input: { candles5m: Candle[]; candles15m
     symbol: "NIFTY", side: long ? "CE" : "PE", score,
     reason: long ? "Bullish 15m trend with confirmed 5m opening-range breakout/retest." : "Bearish 15m trend with confirmed 5m opening-range breakdown/retest.",
     confirmations, warnings: ["Levels are NIFTY underlying points, not option premium prices.", "Use a liquid ATM or one-strike ITM contract only after checking live bid/ask, volume, OI, IV and Greeks.", "No trade if live option spread is wide, quote is stale, or estimated net reward after costs is below 1:2."],
-        underlying: { entry: round(entry), stopLoss: round(stop), targets }, metrics, levelReasons,
+            underlying: { entry: round(entry), stopLoss: round(stop), targets }, metrics,
+    levelReasons: levelReasons.map((l): LevelReason => ({
+      ...l,
+      reason: `${l.reason} Indicators at signal: 15m EMA20 ${f(e20)} / EMA50 ${f(e50)} (${long ? "bullish" : "bearish"} stack), 5m RSI(14) ${r.toFixed(1)}, session VWAP ${f(vwap)} (price ${f(last.close)} ${long ? "above" : "below"}), ATR(14) ${f(a)}, volume ${vr.toFixed(2)}x 20-bar avg, opening range ${f(or.low)}-${f(or.high)}.`,
+      data: {
+        ...l.data,
+        ind_ema20_15m: round(e20),
+        ind_ema50_15m: round(e50),
+        ind_rsi5m: round(r),
+        ind_vwap: round(vwap),
+        ind_atr5m: round(a),
+        ind_volumeRatio: round(vr),
+        ind_orHigh: round(or.high),
+        ind_orLow: round(or.low),
+        ind_price: round(last.close),
+      },
+    })),
   };
 }
