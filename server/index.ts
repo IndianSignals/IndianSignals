@@ -8,6 +8,7 @@ import { MongoSettingsRepo, SettingsService } from "./engine/settingsStore.js";
 import { MongoPresetRepo, PresetService } from "./engine/presetStore.js";
 import { initPush } from "./engine/webpush.js";
 import { startDailySummary } from "./engine/dailySummary.js";
+import { backfillLevelReasons } from "./engine/levelReasons.js";
 
 const config = loadConfig();
 
