@@ -265,8 +265,9 @@ export async function buildForSymbol(symbol: string, tf: Timeframe, s: ScanSetti
             ...built0.reasoning.warnings,
             ...plan.warnings,
           ],
-          invalidation: "No active NIFTY setup",
+                    invalidation: "No active NIFTY setup",
         },
+        levelReasons: [],
         strategy: {
           ...built0.strategy!,
           version: "nifty-orb-v1",
