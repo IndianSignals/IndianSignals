@@ -290,7 +290,7 @@ export async function buildForSymbol(symbol: string, tf: Timeframe, s: ScanSetti
           min: p.entry! - 0.15 * atrValue,
           max: p.entry! + 0.15 * atrValue,
           ideal: p.entry!,
-          trigger: plan.reason,
+                    trigger: plan.levelReasons?.find((x) => x.label === "ENTRY")?.reason ?? plan.reason,
           expiry: built0.entry.expiry,
         },
         stopLoss: {
