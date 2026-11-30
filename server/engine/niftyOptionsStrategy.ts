@@ -186,6 +186,6 @@ export function buildNiftyOptionsSignal(input: { candles5m: Candle[]; candles15m
     symbol: "NIFTY", side: long ? "CE" : "PE", score,
     reason: long ? "Bullish 15m trend with confirmed 5m opening-range breakout/retest." : "Bearish 15m trend with confirmed 5m opening-range breakdown/retest.",
     confirmations, warnings: ["Levels are NIFTY underlying points, not option premium prices.", "Use a liquid ATM or one-strike ITM contract only after checking live bid/ask, volume, OI, IV and Greeks.", "No trade if live option spread is wide, quote is stale, or estimated net reward after costs is below 1:2."],
-    underlying: { entry: round(entry), stopLoss: round(stop), targets }, metrics,
+        underlying: { entry: round(entry), stopLoss: round(stop), targets }, metrics, levelReasons,
   };
 }
