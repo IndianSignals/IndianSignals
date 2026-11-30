@@ -146,7 +146,42 @@ export function buildNiftyOptionsSignal(input: { candles5m: Candle[]; candles15m
   const structuralDist = Math.abs(entry - swing) + 0.15 * a;
   const risk = Math.max(0.8 * a, Math.min(2 * a, structuralDist));
   const stop = entry - side * risk;
-  const targets: [number, number, number] = [1, 2, 3].map(x => round(entry + side * risk * x)) as [number, number, number];
+    const targets: [number, number, number] = [1, 2, 3].map(x => round(entry + side * risk * x)) as [number, number, number];
+
+  // ---- Per-level reasons (all numbers come from the data used above) ----
+  const f = (n: number): string => round(n).toFixed(2);
+  const mins = istParts(last.timestamp).minute;
+  const hhmm = `${String(Math.floor(mins / 60)).padStart(2, "0")}:${String(mins % 60).padStart(2, "0")}`;
+  const orLevel = long ? or.high : or.low;
+  const orName = long ? "opening-range high" : "opening-range low";
+  const clampNote = structuralDist < 0.8 * a
+    ? `raised to the 0.8xATR minimum (${f(0.8 * a)})`
+    : structuralDist > 2 * a
+      ? `capped at the 2xATR maximum (${f(2 * a)})`
+      : "inside the 0.8-2xATR band, used as is";
+  const levelReasons: LevelReason[] = [
+    {
+      label: "ENTRY", price: round(entry),
+      reason: `Close of the latest closed 5m candle (${hhmm} IST) = ${f(entry)}. It closed ${long ? "above" : "below"} the ${orName} ${f(orLevel)} (${longBreak || shortBreak ? "fresh breakout" : "retest"}), with 15m EMA20 ${f(e20)} ${long ? ">" : "<"} EMA50 ${f(e50)}, VWAP ${f(vwap)}, RSI ${r.toFixed(1)}, volume ${vr.toFixed(2)}x.`,
+      data: { candleTime: hhmm, close: round(entry), orLevel: round(orLevel), ema20_15m: round(e20), ema50_15m: round(e50), vwap: round(vwap), rsi5m: round(r), volumeRatio: round(vr) },
+    },
+    {
+      label: "ENTRY_ZONE", price: round(entry),
+      reason: `Entry zone = entry +/- 0.15xATR(14, 5m) = +/-${f(0.15 * a)} pts (ATR ${f(a)}). Skip the trade if price is outside this zone.`,
+      data: { min: round(entry - 0.15 * a), max: round(entry + 0.15 * a), atr5m: round(a) },
+    },
+    {
+      label: "STOP", price: round(stop),
+      reason: `Stop = entry ${long ? "-" : "+"} risk ${f(risk)} pts = ${f(stop)}. Risk = |entry - ${long ? "lowest low" : "highest high"} of last 3 closed 5m candles (${f(swing)})| + 0.15xATR = ${f(structuralDist)}; ${clampNote}. Invalid if NIFTY closes ${long ? "below" : "above"} ${f(stop)}.`,
+      data: { swing: round(swing), structuralDist: round(structuralDist), atr5m: round(a), minRisk: round(0.8 * a), maxRisk: round(2 * a), risk: round(risk) },
+    },
+    ...([1, 2, 3] as const).map((m, i): LevelReason => ({
+      label: (["TP1", "TP2", "TP3"] as const)[i]!,
+      price: targets[i]!,
+      reason: `TP${m} = entry ${long ? "+" : "-"} ${m} x risk (${f(risk)}) = ${f(targets[i]!)}. Reward:risk = ${m}:1.`,
+      data: { rMultiple: m, risk: round(risk), entry: round(entry) },
+    })),
+  ];
   return {
     symbol: "NIFTY", side: long ? "CE" : "PE", score,
     reason: long ? "Bullish 15m trend with confirmed 5m opening-range breakout/retest." : "Bearish 15m trend with confirmed 5m opening-range breakdown/retest.",
