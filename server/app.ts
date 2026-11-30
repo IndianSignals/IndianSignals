@@ -66,7 +66,10 @@ export function createApp(config: ServerConfig, deps: AppDeps = {}): Express {
     ["/api/health", "/api/v1/health"],
     ["/api/strategy/status", "/api/v1/engine/status"],
     ["/api/strategy/nifty", "/api/v1/engine/signals"],
-    ["/api/signals/latest", "/api/v1/engine/signals"],
+        ["/api/signals/latest", "/api/v1/engine/signals"],
+    ["/api/signals/history", "/api/v1/engine/signals/history"],
+    ["/engine/signals", "/api/v1/engine/signals"],
+    ["/engine/signals/history", "/api/v1/engine/signals/history"],
   ];
   app.use((req, _res, next) => {
     const [pathOnly, ...q] = req.url.split("?");
