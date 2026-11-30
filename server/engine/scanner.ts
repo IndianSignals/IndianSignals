@@ -296,7 +296,7 @@ export async function buildForSymbol(symbol: string, tf: Timeframe, s: ScanSetti
         stopLoss: {
           price: p.stopLoss,
           method: "NIFTY_STRUCTURE_ATR",
-          reason: "Recent 5m swing with ATR-bounded risk",
+                    reason: plan.levelReasons?.find((x) => x.label === "STOP")?.reason ?? "Recent 5m swing with ATR-bounded risk",
         },
         takeProfit: {
           tp1: p.targets![0],
