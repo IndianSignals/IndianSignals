@@ -59,7 +59,26 @@ export function createApp(config: ServerConfig, deps: AppDeps = {}): Express {
     return next();
   });
 
-  app.use(express.json({ limit: "100kb" }));
+    app.use(express.json({ limit: "100kb" }));
+
+  // Short URL aliases -> real /api/v1 routes
+  const ALIASES: Array<[string, string]> = [
+    ["/api/health", "/api/v1/health"],
+    ["/api/strategy/status", "/api/v1/engine/status"],
+    ["/api/strategy/nifty", "/api/v1/engine/signals"],
+    ["/api/signals/latest", "/api/v1/engine/signals"],
+  ];
+  app.use((req, _res, next) => {
+    const [pathOnly, ...q] = req.url.split("?");
+    const hit = ALIASES.find(([from]) => from === pathOnly);
+    if (hit) req.url = hit[1] + (q.length ? "?" + q.join("?") : "");
+    next();
+  });
+
+  // Plain health for Render health checks
+  app.get("/health", (_req, res) => {
+    res.json({ status: "ok" });
+  });
 
   // Health check
   app.get("/api/v1/health", async (_req, res) => {
