@@ -185,16 +185,177 @@ export async function buildForSymbol(symbol: string, tf: Timeframe, s: ScanSetti
         optional(htfOn ? htfCandles(deps, symbol, now) : null),
   ]);
   const failed = pr instanceof Error ? pr.message : undefined;
-  const built0 = buildSignal({
-        symbol, exchange: deps.exchange ?? "angelone", marketType: deps.market.marketTypeOf?.(symbol) ?? "cash",
-    timeframe: { primary: tf, confirmation: confTf ?? "none", execution: EXECUTION_TF[tf] },
+    let built0 = buildSignal({
+    symbol,
+    exchange: deps.exchange ?? "angelone",
+    marketType: deps.market.marketTypeOf?.(symbol) ?? "cash",
+    timeframe: {
+      primary: tf,
+      confirmation: confTf ?? "none",
+      execution: EXECUTION_TF[tf],
+    },
     candles: pr instanceof Error ? [] : pr,
-    confirmation, change24hPct: ticker?.change24hPct ?? null, volume24h: ticker?.volume24h ?? null, htf,
-    derivatives, news,
-}, { now, config: { ...resolveProfile(process.env.STRATEGY_PROFILE).config, minScore: s.minScore, ...(settings ? { settings } : {}), ...(requiredData?.length ? { requiredData } : {}) } });
-  // Record which saved settings version produced this signal (absent = built-in defaults).
-  const built = settingsVersion !== undefined && built0.strategy ? { ...built0, strategy: { ...built0.strategy, settingsVersion } } : built0;
-  const signal = await guardEntry(built, tf, deps, now, btc, s.minScore);
+    confirmation,
+    change24hPct: ticker?.change24hPct ?? null,
+    volume24h: ticker?.volume24h ?? null,
+    htf,
+    derivatives,
+    news,
+  }, {
+    now,
+    config: {
+      ...resolveProfile(process.env.STRATEGY_PROFILE).config,
+      minScore: s.minScore,
+      ...(settings ? { settings } : {}),
+      ...(requiredData?.length ? { requiredData } : {}),
+    },
+  });
+
+  // Dedicated NIFTY 50 Options Buying Strategy
+  if (
+    symbol.toUpperCase() === "NIFTY" &&
+    tf === "5m" &&
+    !(pr instanceof Error) &&
+    confirmation
+  ) {
+    const plan = buildNiftyOptionsSignal({
+      candles5m: pr,
+      candles15m: confirmation,
+      now,
+      minScore: s.minScore,
+    });
+
+    const isLong = plan.side === "CE";
+    const isShort = plan.side === "PE";
+
+    if (!isLong && !isShort) {
+      built0 = {
+        ...built0,
+        direction: "WAIT",
+        status: "INACTIVE",
+        entry: {
+          ...built0.entry,
+          trigger: `NIFTY strategy: ${plan.reason}`,
+        },
+        stopLoss: {
+          price: null,
+          method: "NONE",
+          reason: plan.reason,
+        },
+        takeProfit: {
+          tp1: null,
+          tp2: null,
+          tp3: null,
+        },
+        riskReward: {
+          tp1: 0,
+          tp2: 0,
+          tp3: 0,
+          weighted: 0,
+        },
+        score: {
+          ...built0.score,
+          total: 0,
+        },
+        reasoning: {
+          ...built0.reasoning,
+          primaryReason: plan.reason,
+          confirmations: plan.confirmations,
+          warnings: [
+            ...built0.reasoning.warnings,
+            ...plan.warnings,
+          ],
+          invalidation: "No active NIFTY setup",
+        },
+        strategy: {
+          ...built0.strategy!,
+          version: "nifty-orb-v1",
+          scoring: "NIFTY_ORB_V1",
+          core: "15m EMA20/50 + 5m ORB/retest + VWAP + RSI + volume",
+          smc: "off",
+          liq: "off",
+          minScore: s.minScore,
+        },
+      };
+    } else {
+      const p = plan.underlying;
+      const atrValue = plan.metrics.atr5m ?? 0;
+      const direction = isLong ? "LONG" : "SHORT";
+
+      built0 = {
+        ...built0,
+        direction,
+        status: "ACTIVE",
+        entry: {
+          min: p.entry! - 0.15 * atrValue,
+          max: p.entry! + 0.15 * atrValue,
+          ideal: p.entry!,
+          trigger: plan.reason,
+          expiry: built0.entry.expiry,
+        },
+        stopLoss: {
+          price: p.stopLoss,
+          method: "NIFTY_STRUCTURE_ATR",
+          reason: "Recent 5m swing with ATR-bounded risk",
+        },
+        takeProfit: {
+          tp1: p.targets![0],
+          tp2: p.targets![1],
+          tp3: p.targets![2],
+        },
+        riskReward: {
+          tp1: 1,
+          tp2: 2,
+          tp3: 3,
+          weighted: 1.8,
+        },
+        score: {
+          ...built0.score,
+          total: plan.score,
+        },
+        reasoning: {
+          ...built0.reasoning,
+          primaryReason: plan.reason,
+          confirmations: plan.confirmations,
+          warnings: [
+            ...built0.reasoning.warnings,
+            ...plan.warnings,
+          ],
+          invalidation: `Underlying NIFTY close beyond ${p.stopLoss}`,
+        },
+        strategy: {
+          ...built0.strategy!,
+          version: "nifty-orb-v1",
+          scoring: "NIFTY_ORB_V1",
+          core: "15m EMA20/50 + 5m ORB/retest + VWAP + RSI + volume",
+          smc: "off",
+          liq: "off",
+          minScore: s.minScore,
+        },
+      };
+    }
+  }
+
+  // Preserve existing settings version tracking
+  const built =
+    settingsVersion !== undefined && built0.strategy
+      ? {
+          ...built0,
+          strategy: {
+            ...built0.strategy,
+            settingsVersion,
+          },
+        }
+      : built0;
+
+  const signal = await guardEntry(
+    built,
+    tf,
+    deps,
+    now,
+    btc,
+    s.minScore
+  );
   return failed === undefined ? { signal } : { signal, error: failed };
 }
 
