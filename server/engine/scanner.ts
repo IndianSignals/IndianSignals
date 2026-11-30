@@ -321,8 +321,9 @@ export async function buildForSymbol(symbol: string, tf: Timeframe, s: ScanSetti
             ...built0.reasoning.warnings,
             ...plan.warnings,
           ],
-          invalidation: `Underlying NIFTY close beyond ${p.stopLoss}`,
+                    invalidation: `Underlying NIFTY close beyond ${p.stopLoss}`,
         },
+        levelReasons: plan.levelReasons ?? [],
         strategy: {
           ...built0.strategy!,
           version: "nifty-orb-v1",
