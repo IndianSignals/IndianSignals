@@ -191,10 +191,13 @@ export class AngelMarketData implements MarketData {
       const code = String(body?.errorcode ?? body?.errorCode ?? "");
       lastWhy = `HTTP ${res.status} ${code} ${text.slice(0, 100)}`;
       if (res.status === 429 || res.status === 403 || code === "AB1021" || msg.includes("exceeding access rate") || msg.includes("too many requests") || msg.includes("rate limit")) {
-        await sleep(1500 * (attempt + 1));
+                // Rate limited: push EVERY queued call on this key back, instead of retrying at once (retries keep the block alive)
+        const cool = 5000 * (attempt + 1);
+        nextSlot.set(gapKey, Math.max(nextSlot.get(gapKey) ?? 0, Date.now() + cool));
+        await sleep(cool);
         continue;
       }
-      if (code === "AG8004" || msg.includes("invalid api key")) throw new ProviderError("AUTH_FAILED", code || "AG8004", "Angel One rejected the API key (Invalid API Key)");
+      if (code === "AG8004"
       if (res.status === 401 || code === "AG8001" || code === "AG8002" || code === "AG8003" || msg.includes("invalid token")) {
         await this.ensureLogin(true);
         continue;
