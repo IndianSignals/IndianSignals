@@ -197,7 +197,7 @@ export class AngelMarketData implements MarketData {
         await sleep(cool);
         continue;
       }
-      if (code === "AG8004"
+            if (code === "AG8004" || msg.includes("invalid api key")) throw new ProviderError("AUTH_FAILED", code || "AG8004", "Angel One rejected the API key (Invalid API Key)");
       if (res.status === 401 || code === "AG8001" || code === "AG8002" || code === "AG8003" || msg.includes("invalid token")) {
         await this.ensureLogin(true);
         continue;
